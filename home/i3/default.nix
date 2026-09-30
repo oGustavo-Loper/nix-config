@@ -74,7 +74,16 @@ in
     rofi
     rio
     setxkbmap
-    ulauncher
+    # quick-calculator extension needs simpleeval in ulauncher's python env
+    (ulauncher.overridePythonAttrs (old: {
+      dependencies = (old.dependencies or [ ]) ++ [ python3Packages.simpleeval ];
+      # built-in calc (typing "2+2") uses ast.Num, removed in python 3.14
+      postPatch = (old.postPatch or "") + ''
+        substituteInPlace ulauncher/search/calc/CalcMode.py \
+          --replace-fail "isinstance(node, ast.Num)" "isinstance(node, ast.Constant) and isinstance(node.value, (int, float))" \
+          --replace-fail "str(node.n)" "str(node.value)"
+      '';
+    }))
     xrandr
   ];
 
@@ -138,6 +147,7 @@ in
       keybindings = workspaceBindings // {
         "${mod}+Return" = "exec rio";
         "${mod}+d" = "exec ulauncher-toggle";
+        "Print" = "exec flameshot gui";
 
         "${mod}+Shift+q" = "kill";
         "${mod}+Shift+r" = "reload";
